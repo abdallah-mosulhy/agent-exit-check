@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Agent Exit Check • Handoff replay</title>
+<meta name="description" content="Compare exit codes to structured handoff decisions across 16 synthetic Codex and Claude Code scenarios.">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #1d1d33;
+  --gray: #5c6076;
+  --light: #eeeef6;
+  --rule: #dcdde8;
+  --violet: #5132cb;
+  --mono: ui-monospace, Consolas, monospace;
+  --green: #0e694c;
+  --red: #a22041;
+  --amber: #8b4d00;
+}
+body {
+  margin: 0;
+  background: #f7f7fb;
+  color: var(--ink);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+.wrap {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+header {
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+}
+header .wrap,
+nav,
+.brand,
+.hero,
+.totals,
+.casehead,
+.tools,
+.action,
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+header .wrap {
+  padding: 16px 0;
+}
+.brand {
+  font-size: 20px;
+  gap: 10px;
+  letter-spacing: -0.6px;
+}
+a {
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+.solid {
+  color: #fff;
+  background: var(--ink);
+  border-radius: 7px;
+  padding: 9px 16px;
+}
+a:hover {
+  text-decoration: underline;
+}
+p,
+h1,
+h2 {
+  margin: 0;
+}
+.hero {
+  margin: 33px 0 26px;
+}
+.tag,
+.small {
+  display: block;
+  font: 700 12px/1.5 var(--mono);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--violet);
+}
+h1 {
+  font-size: clamp(32px, 4vw, 50px);
+  line-height: 1.16;
+  letter-spacing: -0.05em;
+  margin: 6px 0 10px;
+}
+h1 code {
+  font: 600 0.92em var(--mono);
+  color: var(--violet);
+}
+p {
+  color: var(--gray);
+}
+.hero p:last-child {
+  font-size: 18px;
+}
+.totals {
+  font-size: 13px;
+  color: var(--gray);
+  gap: 23px;
+  align-items: start;
+}
+.totals div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: 24px;
+}
+.totals b {
+  display: block;
+  color: var(--ink);
+  font: 600 32px var(--mono);
+  margin-bottom: 5px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 294px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+aside,
+article {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: 0 4px 10px #19328104;
+  min-width: 0;
+}
+aside {
+  padding: 18px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  position: relative;
+}
+article {
+  padding: 26px 30px 18px;
+}
+.casehead {
+  padding: 0 10px;
+  margin-bottom: 13px;
+}
+#count,
+#events,
+#position {
+  font: 13px var(--mono);
+  color: var(--gray);
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  min-height: 34px;
+}
+button:focus-visible,
+a:focus-visible,
+pre:focus-visible,
+select:focus-visible {
+  outline: 3px solid #7a66ed;
+  outline-offset: 2px;
+}
+.filter {
+  display: flex;
+  gap: 3px;
+  background: var(--light);
+  border-radius: 9px;
+  padding: 4px;
+  margin: 0 8px 14px;
+}
+.filter button {
+  flex: 1;
+  font-size: 14px;
+  color: var(--gray);
+  font-weight: 550;
+}
+.filter button[aria-pressed="true"] {
+  color: var(--violet);
+  background: #fff;
+  box-shadow: 0 1px 3px #29225e26;
+}
+#list {
+  position: absolute;
+  top: 120px;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  overflow: auto;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+#list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 9px;
+  font-weight: 560;
+  font-size: 14px;
+}
+#list button span {
+  font: 12px var(--mono);
+  color: var(--gray);
+}
+#list button:hover,
+.filter button:hover {
+  background: #f7f7fb;
+}
+#list button[aria-pressed="true"] {
+  background: #eeeafa;
+  color: #4926ba;
+}
+#list button[aria-pressed="true"] span {
+  color: var(--violet);
+}
+.mobile {
+  display: none;
+}
+h2 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  margin: 3px 0 5px;
+}
+#description {
+  min-height: 47px;
+  max-width: 65ch;
+}
+.flow {
+  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
+  margin: 22px 0 18px;
+  padding: 16px 0;
+}
+.small {
+  font-size: 12px;
+  letter-spacing: 0.75px;
+  color: var(--gray);
+}
+.flow b {
+  font: 600 18px/34px var(--mono);
+}
+select {
+  display: block;
+  border: 1px solid #c4c5d9;
+  padding: 5px 15px 5px 9px;
+  background: white;
+  font-weight: 620;
+  font-size: 15px;
+}
+.flow select {
+  margin-top: 4px;
+}
+#reset {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--violet);
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+}
+#reset:hover {
+  background: var(--light);
+}
+.verdict {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.result {
+  border: 1px solid var(--rule);
+  padding: 18px 21px;
+  background: #f8f9fc;
+  border-radius: 10px;
+  min-width: 0;
+}
+.result strong {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  display: block;
+  margin: 2px 0 8px;
+}
+.result div {
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  color: var(--gray);
+}
+#result.review {
+  background: #fff5dd;
+  border-color: #edcd88;
+  color: var(--amber);
+}
+#result.block {
+  background: #fff0f2;
+  border-color: #edbcc6;
+  color: var(--red);
+}
+#result.pass {
+  background: #e7f8f2;
+  border-color: #a6d9c9;
+  color: var(--green);
+}
+#result div,
+#result .small {
+  color: inherit;
+}
+#basic.pass {
+  color: var(--green);
+}
+#basic.block {
+  color: var(--red);
+}
+.payload {
+  border: 1px solid #24273f;
+  background: #191b30;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+.tools {
+  padding: 7px 11px;
+  background: #272a43;
+}
+.tools button {
+  font-size: 13px;
+  font-weight: 600;
+  color: #c6c8e0;
+  padding: 4px 11px;
+}
+.tools button[aria-pressed="true"] {
+  background: #414565;
+  color: white;
+}
+#events {
+  color: #c9cbe5;
+}
+pre {
+  font: 14px/1.55 var(--mono);
+  color: #e5e7ff;
+  height: 148px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 14px 20px;
+  scrollbar-color: #575a81 #191b30;
+}
+.action {
+  margin-top: 14px;
+  color: var(--gray);
+  font-size: 13px;
+}
+#mode {
+  padding-left: 10px;
+}
+#next {
+  padding: 7px 16px;
+  font-size: 14px;
+  background: var(--violet);
+  color: white;
+  font-weight: 620;
+}
+#next:hover {
+  background: #391daf;
+}
+footer {
+  font-size: 13px;
+  color: var(--gray);
+  margin: 18px 0 28px;
+}
+@media (max-width: 930px) {
+  .workspace {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 13px;
+  }
+  article {
+    padding: 22px 18px;
+  }
+  .totals {
+    display: none;
+  }
+  .result {
+    padding: 13px;
+  }
+  #list button {
+    font-size: 13px;
+    gap: 7px;
+  }
+  #events {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .workspace {
+    display: block;
+  }
+  aside {
+    margin-bottom: 14px;
+    padding: 14px 18px;
+  }
+  .casehead {
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  .filter {
+    margin: 0 0 10px;
+  }
+  .mobile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    color: var(--gray);
+  }
+  .mobile select {
+    min-width: 0;
+    flex: 1;
+    color: var(--ink);
+  }
+  #list {
+    display: none;
+  }
+  .hero {
+    margin: 22px 0;
+  }
+  .hero p:last-child {
+    font-size: 16px;
+  }
+  header .wrap {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header .wrap nav {
+    gap: 10px;
+  }
+  .solid {
+    padding: 7px 11px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .flow select {
+    width: 100%;
+  }
+  #reset {
+    align-self: end;
+  }
+  .action {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .tools {
+    padding: 5px;
+  }
+  .tools button {
+    padding: 3px 7px;
+  }
+  .verdict {
+    gap: 8px;
+  }
+  .result strong {
+    font-size: 23px;
+  }
+  .result div {
+    font-size: 12px;
+  }
+  .result .small {
+    font-size: 11px;
+  }
+  pre {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .wrap {
+    width: 94%;
+  }
+  article {
+    padding: 17px 14px;
+  }
+}
+@media (max-width: 390px) {
+  .verdict {
+    grid-template-columns: 1fr;
+  }
+  .result {
+    padding: 12px;
+  }
+  .result strong {
+    font-size: 22px;
+    margin: 0;
+  }
+  .tools button {
+    font-size: 12px;
+  }
+  #mode {
+    display: none;
+  }
+}
+</style>
+</head><body>
+<header><div class="wrap">
+<strong class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#5132cb"/><path d="m7 8 6 6-6 6m9-4 3 3 5-8" fill="none" stroke="white" stroke-width="2.8"/></svg> Agent Exit Check</strong>
+<nav><a href="https://github.com/abdallah-mosulhy/agent-exit-check">Source ↗</a><a class="solid" href="https://github.com/abdallah-mosulhy/agent-exit-check/releases/tag/v1.0.0">Download CLI</a></nav>
+</div></header>
+<main class="wrap">
+<section class="hero"><div><p class="tag">HANDOFF REPLAY</p>
+<h1>Would you trust <code>exit 0</code>?</h1>
+<p>See when a delegated task should move to the next agent.</p></div>
+<div class="totals"><div><b>16</b>synthetic cases</div><div><b>12</b>unsafe to advance<br>on exit code alone</div></div></section>
+<div class="workspace">
+<aside><div class="casehead"><strong>Test cases</strong><span id="count"></span></div>
+<div class="filter" role="group" aria-label="Filter test cases"><button aria-pressed="true">All</button><button aria-pressed="false">Codex</button><button aria-pressed="false">Claude</button></div>
+<div id="list"></div>
+<label class="mobile">Scenario<select id="picker"></select></label>
+</aside>
+<article>
+<div class="case"><span class="tag" id="provider"></span><h2 id="title"></h2><p id="description"></p></div>
+<div class="flow" aria-label="Inputs and route">
+<div><span class="small">Worker exit</span><b id="worker"></b></div>
+<div><span class="small">Attempt ID</span><b id="attempt"></b></div>
+<div class="test"><label for="test" class="small">Separate test</label>
+<select id="test"><option value="null">Skipped</option><option value="0">Passed</option><option value="1">Failed</option></select></div>
+<button id="reset">Reset case</button>
+</div>
+<section class="verdict" aria-live="polite">
+<div class="result"><span class="small">Exit code alone</span><strong id="basic"></strong><div id="basicHint"></div></div>
+<div class="result" id="result"><span class="small">Agent Exit Check</span><strong id="route"></strong><div id="reason"></div></div>
+</section>
+<div class="payload"><div class="tools"><div role="group" aria-label="Inspect data"><button aria-pressed="true" id="capture">Worker output</button><button aria-pressed="false" id="report">Decision JSON</button></div>
+<span id="events"></span></div><pre tabindex="0" id="sample"></pre></div>
+<div class="action"><div><span id="position"></span> <span id="mode">Original case</span></div><button id="next">Next case →</button></div>
+</article>
+</div>
+<footer>Offline replay of decisions generated by the Python checker for each test setting. The totals use the original 16 fixtures. These examples do not estimate real failure rates.</footer>
+</main>
+<script type="application/json" id="fixtures">[{"title":"Permission denied","explanation":"The worker reported success. A denied read still needs inspection, even if a separate test passed.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": [\n    {\n      \"tool_name\": \"Read\",\n      \"tool_input\": {\n        \"file_path\": \"sample.md\"\n      }\n    }\n  ],\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"review","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"review","reasons":["verification_missing","permissions_denied"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"review","reasons":["permissions_denied"],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","permissions_denied"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Stale attempt","explanation":"The worker answered an earlier attempt. Reusing a passing test cannot fix the ID mismatch.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.16\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"block","reasons":["attempt_mismatch","verification_missing"],"events":4,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"block","reasons":["attempt_mismatch"],"events":4,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed","attempt_mismatch"],"events":4,"worker_exit":0,"verify_exit":1}]},{"title":"Retry succeeded","explanation":"The second command succeeded. The capture cannot prove that it repaired the first failure.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i0\", \"type\": \"command_execution\", \"exit_code\": 1, \"status\": \"failed\"}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i1\", \"type\": \"command_execution\", \"exit_code\": 0, \"status\": \"completed\"}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"review","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"review","reasons":["verification_missing","item_not_clean","command_not_clean"],"events":6,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"review","reasons":["item_not_clean","command_not_clean"],"events":6,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed","item_not_clean","command_not_clean"],"events":6,"worker_exit":0,"verify_exit":1}]},{"title":"Missing last event","explanation":"A complete-looking message arrived, but the capture ended before the terminal event.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"block","reasons":["missing_terminal","verification_missing"],"events":3,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"block","reasons":["missing_terminal"],"events":3,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed","missing_terminal"],"events":3,"worker_exit":0,"verify_exit":1}]},{"title":"Interrupted tool","explanation":"The process returned zero during a tool call. There is no structured receipt.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"tool_use\",\n  \"terminal_reason\": null,\n  \"permission_denials\": [],\n  \"structured_output\": null,\n  \"result\": \"\"\n}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"block","reasons":["missing_receipt","verification_missing","stop_reason_unconfirmed"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"block","reasons":["missing_receipt","stop_reason_unconfirmed"],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","missing_receipt","stop_reason_unconfirmed"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Cancelled turn","explanation":"The terminal reason records cancellation despite an otherwise successful result.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"aborted_tools\",\n  \"permission_denials\": [],\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"block","reasons":["terminal_not_completed","verification_missing"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"block","reasons":["terminal_not_completed"],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","terminal_not_completed"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Child still running","explanation":"The collaboration call finished, but the last known state of the delegated writer was running.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i0\", \"type\": \"collab_tool_call\", \"status\": \"completed\", \"receiver_thread_ids\": [\"writer\"], \"agents_states\": {\"writer\": {\"status\": \"running\"}}}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"review","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"review","reasons":["verification_missing","children_unconfirmed"],"events":5,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"review","reasons":["children_unconfirmed"],"events":5,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed","children_unconfirmed"],"events":5,"worker_exit":0,"verify_exit":1}]},{"title":"Child completed","explanation":"A later wait confirms completion of the same child. The worker supplied the right attempt.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i0\", \"type\": \"collab_tool_call\", \"status\": \"completed\", \"receiver_thread_ids\": [\"writer\"], \"agents_states\": {\"writer\": {\"status\": \"running\"}}}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i1\", \"type\": \"collab_tool_call\", \"status\": \"completed\", \"receiver_thread_ids\": [\"writer\"], \"agents_states\": {\"writer\": {\"status\": \"completed\"}}}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"pass","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"review","reasons":["verification_missing"],"events":6,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"pass","reasons":[],"events":6,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed"],"events":6,"worker_exit":0,"verify_exit":1}]},{"title":"Wrong artifact","explanation":"A well-formed worker report cannot override a failing independent test.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i0\", \"type\": \"command_execution\", \"exit_code\": 0, \"status\": \"completed\"}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"block","worker_exit":0,"verify_exit":1,"decisions":[{"provider":"codex","route":"review","reasons":["verification_missing"],"events":5,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"pass","reasons":[],"events":5,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed"],"events":5,"worker_exit":0,"verify_exit":1}]},{"title":"Verifier skipped","explanation":"Only the worker was checked. A missing independent result keeps this out of the automatic path.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": [],\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"review","worker_exit":0,"verify_exit":null,"decisions":[{"provider":"claude","route":"review","reasons":["verification_missing"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"pass","reasons":[],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Clean receipt","explanation":"The structured result matches this attempt with no reported denials. Check the test result before continuing.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": [],\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"pass","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"review","reasons":["verification_missing"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"pass","reasons":[],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Worker crashed","explanation":"The process failed after writing its final message. The actual worker exit takes precedence.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"block","worker_exit":2,"verify_exit":0,"decisions":[{"provider":"codex","route":"block","reasons":["worker_nonzero","verification_missing"],"events":4,"worker_exit":2,"verify_exit":null},{"provider":"codex","route":"block","reasons":["worker_nonzero"],"events":4,"worker_exit":2,"verify_exit":0},{"provider":"codex","route":"block","reasons":["worker_nonzero","verification_failed"],"events":4,"worker_exit":2,"verify_exit":1}]},{"title":"Explicit blocker","explanation":"The worker reported that a dependency was missing. Its outcome blocks the next task.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": [],\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"blocked\",\n    \"summary\": \"No input.\"\n  }\n}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"block","reasons":["worker_blocked","verification_missing"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"block","reasons":["worker_blocked"],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","worker_blocked"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"No denial data","explanation":"A missing permission log means the runner cannot tell whether tools were denied.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": null,\n  \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"review","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"review","reasons":["verification_missing","denials_unknown"],"events":1,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"review","reasons":["denials_unknown"],"events":1,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","denials_unknown"],"events":1,"worker_exit":0,"verify_exit":1}]},{"title":"Clean command","explanation":"One completed command, one structured result, a terminal event and the matching attempt.","provider":"codex","capture":"{\"type\": \"thread.started\", \"thread_id\": \"local\"}\n{\"type\": \"turn.started\"}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"i0\", \"type\": \"command_execution\", \"exit_code\": 0, \"status\": \"completed\"}}\n{\"type\": \"item.completed\", \"item\": {\"id\": \"answer\", \"type\": \"agent_message\", \"phase\": \"final_answer\", \"text\": \"{\\\"attempt\\\": \\\"docs.17\\\", \\\"outcome\\\": \\\"complete\\\", \\\"summary\\\": \\\"Updated the examples.\\\"}\"}}\n{\"type\": \"turn.completed\", \"usage\": {\"input_tokens\": 12, \"output_tokens\": 16}}","expected":"pass","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"codex","route":"review","reasons":["verification_missing"],"events":5,"worker_exit":0,"verify_exit":null},{"provider":"codex","route":"pass","reasons":[],"events":5,"worker_exit":0,"verify_exit":0},{"provider":"codex","route":"block","reasons":["verification_failed"],"events":5,"worker_exit":0,"verify_exit":1}]},{"title":"Ambiguous JSON","explanation":"The receipt appears twice under the same key. Relying on whichever value was last is unsafe.","provider":"claude","capture":"{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"stop_reason\": \"end_turn\",\n  \"terminal_reason\": \"completed\",\n  \"permission_denials\": [],\n  \"structured_output\": null, \"structured_output\": {\n    \"attempt\": \"docs.17\",\n    \"outcome\": \"complete\",\n    \"summary\": \"Updated the examples.\"\n  }\n}","expected":"block","worker_exit":0,"verify_exit":0,"decisions":[{"provider":"claude","route":"block","reasons":["duplicate_key","verification_missing"],"events":0,"worker_exit":0,"verify_exit":null},{"provider":"claude","route":"block","reasons":["duplicate_key"],"events":0,"worker_exit":0,"verify_exit":0},{"provider":"claude","route":"block","reasons":["verification_failed","duplicate_key"],"events":0,"worker_exit":0,"verify_exit":1}]}]</script>
+<script>const $ = (id) => document.getElementById(id);
+const put = (id, value) => ($(id).textContent = value);
+const cases = JSON.parse($("fixtures").textContent);
+let selected = 0,
+  allIds = cases.map((_, idx) => idx),
+  matching = allIds,
+  view = "capture";
+const labels = { pass: "Advance", review: "Review", block: "Block" };
+const status = (id, route) => {
+  put(id, labels[route]);
+  $(id).className = route;
+};
+const selectedResult = () =>
+  cases[selected].decisions.find(
+    (d) => String(d.verify_exit) === $("test").value,
+  );
+function render() {
+  const c = cases[selected],
+    decision = selectedResult();
+  put(
+    "provider",
+    c.provider === "codex" ? "Codex · JSONL" : "Claude Code · JSON",
+  );
+  put("title", c.title);
+  put("description", c.explanation);
+  put("worker", c.worker_exit);
+  put("attempt", "docs.17");
+  status("basic", c.worker_exit === 0 ? "pass" : "block");
+  put("basicHint", "worker_exit = " + c.worker_exit);
+  status("route", decision.route);
+  $("result").className = "result " + decision.route;
+  put("reason", decision.reasons.join(" · ") || "All checks passed");
+  put(
+    "events",
+    decision.events === 1 ? "1 event" : decision.events + " events",
+  );
+  put(
+    "sample",
+    view === "capture" ? c.capture : JSON.stringify(decision, null, 2),
+  );
+  $("sample").scrollTop = 0;
+  $("picker").value = String(selected);
+  for (const b of $("list").children)
+    b.setAttribute("aria-pressed", String(Number(b.value) === selected));
+  for (const key of ["capture", "report"])
+    $(key).setAttribute("aria-pressed", String(key === view));
+  put(
+    "mode",
+    decision.verify_exit === c.verify_exit ? "Original case" : "Test changed",
+  );
+  put("position", matching.indexOf(selected) + 1 + " / " + matching.length);
+}
+function choose(i) {
+  selected = i;
+  $("test").value = String(cases[i].verify_exit);
+  render();
+}
+function filterBy(button) {
+  const key = button.textContent.toLowerCase();
+  for (const b of button.parentElement.children)
+    b.setAttribute("aria-pressed", String(b === button));
+  matching = allIds.filter((i) => key === "all" || cases[i].provider === key);
+  $("list").replaceChildren();
+  $("picker").replaceChildren();
+  put("count", matching.length);
+  for (const i of matching) {
+    const b = document.createElement("button"),
+      num = document.createElement("span");
+    num.textContent = String(i + 1).padStart(2, "0");
+    b.append(num, cases[i].title);
+    b.value = i;
+    b.onclick = () => choose(i);
+    $("list").append(b);
+    $("picker").append(new Option(cases[i].title, String(i)));
+  }
+  $("list").scrollTop = 0;
+  choose(matching[0]);
+}
+const filters = document.querySelectorAll(".filter button");
+for (const b of filters) b.onclick = () => filterBy(b);
+$("test").onchange = render;
+$("picker").onchange = () => choose(Number($("picker").value));
+$("reset").onclick = () => choose(selected);
+$("next").onclick = () => {
+  choose(matching[(matching.indexOf(selected) + 1) % matching.length]);
+  const el = $("list").querySelector("[aria-pressed=true]");
+  if (
+    el.offsetTop < $("list").scrollTop ||
+    el.offsetTop + el.offsetHeight >
+      $("list").scrollTop + $("list").clientHeight
+  )
+    $("list").scrollTop = el.offsetTop;
+};
+for (const key of ["capture", "report"])
+  $(key).onclick = () => {
+    view = key;
+    render();
+  };
+filterBy(filters[0]);
+</script></body></html>
