@@ -1,8 +1,10 @@
-# Agent Exit Check
+# Agent Exit Check · Codex and Claude Code handoff checks
 
 **Should the next agent start?** Check a Codex or Claude Code handoff using the worker's actual exit, its structured response and an independent test of the artifact.
 
-[Try 16 cases](https://abdallah-mosulhy.github.io/agent-exit-check/) · [Single Python file](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent_exit_check.py) · [Agent Skill ZIP](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent-exit-check-skill.zip) · [Offline replay](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent-exit-check.html) · [العربية](README.ar.md)
+[Try 16 cases](https://abdallah-mosulhy.github.io/agent-exit-check/) · [Single Python file](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent_exit_check.py) · [Agent Skill ZIP](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent-exit-check-skill.zip) · [Offline replay](https://github.com/abdallah-mosulhy/agent-exit-check/releases/download/v1.0.0/agent-exit-check.html) · [العربية](README.ar.md) · [More examples](https://abdallah-mosulhy.github.io/kitfold-html/examples.html)
+
+[![Exit code 0 → Check permission events → Review denial](walkthrough.gif)](https://abdallah-mosulhy.github.io/agent-exit-check/)
 
 Reports of a [denied Claude Code tool](https://github.com/anthropics/claude-code/issues/90578), an [interrupted print run](https://github.com/anthropics/claude-code/issues/40432) and a [failed command inside Codex](https://github.com/openai/codex/issues/15536) share a complication. The outer process can return zero. This checker makes the decision to continue explicit.
 
@@ -132,3 +134,8 @@ To use the [skill](SKILL.md), extract the release ZIP into your agent's skills d
 For persistent task ownership and approval after review, see [Delegate Latch](https://github.com/abdallah-mosulhy/delegate-latch).
 
 [MIT license](LICENSE). Please use minimal synthetic captures for bug reports.
+
+## Related tools
+
+- [Delegate Latch](https://github.com/abdallah-mosulhy/delegate-latch) — Give one agent the task. See when another needs to review it again.
+- [Superpowers Evidence](https://github.com/abdallah-mosulhy/superpowers-evidence) — Check an agent’s completion claims against the actual Git diff.
